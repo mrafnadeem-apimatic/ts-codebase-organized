@@ -26,8 +26,11 @@
         <span class="price-label">Price</span>
         <span class="item-price">${{ item.price.toFixed(2) }}</span>
       </div>
-      <button class="buy-now-button" (click)="buyNow()">
-        Buy Now
+      <button 
+        class="buy-now-button" 
+        (click)="buyNow()"
+        [disabled]="processingPayment || !item">
+        {{ processingPayment ? 'Processing...' : 'Buy Now' }}
       </button>
     </div>
   </div>

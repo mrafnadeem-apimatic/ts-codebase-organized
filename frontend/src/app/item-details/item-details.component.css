@@ -164,6 +164,17 @@
   box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
 }
 
+.buy-now-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.buy-now-button:disabled:hover {
+  transform: none;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
 @media (max-width: 968px) {
   .item-details {
     flex-direction: column;

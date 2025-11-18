@@ -1,4 +1,8 @@
 <div class="app-container">
+  <div *ngIf="paymentStatus" class="payment-status-banner" [class.success]="paymentStatus === 'success'" [class.cancel]="paymentStatus === 'cancel'">
+    <p>{{ paymentMessage }}</p>
+    <button (click)="paymentStatus = null; paymentMessage = ''" class="close-button">×</button>
+  </div>
   <div class="carousel-section">
     <app-carousel (itemSelected)="onItemSelected($event)"></app-carousel>
   </div>

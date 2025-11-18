@@ -5,6 +5,51 @@
   width: 100%;
 }
 
+.payment-status-banner {
+  padding: 16px 20px;
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+}
+
+.payment-status-banner.success {
+  background-color: #4caf50;
+  color: white;
+}
+
+.payment-status-banner.cancel {
+  background-color: #ff9800;
+  color: white;
+}
+
+.payment-status-banner p {
+  margin: 0;
+  font-weight: 500;
+}
+
+.close-button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+}
+
+.close-button:hover {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
 .carousel-section {
   height: 30vh;
   min-height: 300px;

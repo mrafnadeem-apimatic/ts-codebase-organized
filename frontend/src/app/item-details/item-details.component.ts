@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { Item } from '../models/item.model';
 import { ItemService } from '../services/item.service';
+import { PayPalService } from '../services/paypal.service';
 
 @Component({
   selector: 'app-item-details',
@@ -18,8 +19,12 @@ export class ItemDetailsComponent implements OnInit, OnChanges {
   item: Item | null = null;
   loading = false;
   error: string | null = null;
+  processingPayment = false;
 
-  constructor(private itemService: ItemService) {}
+  constructor(
+    private itemService: ItemService,
+    private paypalService: PayPalService,
+  ) {}
 
   ngOnInit(): void {
     if (this.itemId) {
@@ -55,9 +60,42 @@ export class ItemDetailsComponent implements OnInit, OnChanges {
   }
 
   buyNow(): void {
-    if (this.item) {
-      alert(`Thank you for your interest in ${this.item.name}!\nPrice: $${this.item.price.toFixed(2)}\n\nThis is a demo application.`);
+    if (!this.item || this.processingPayment) {
+      return;
     }
+
+    this.processingPayment = true;
+    this.error = null;
+
+    // Construct return and cancel URLs
+    const baseUrl = window.location.origin + window.location.pathname;
+    const returnUrl = baseUrl;
+    const cancelUrl = baseUrl;
+
+    // Step 1: Create Order
+    this.paypalService
+      .createOrder({
+        itemId: this.item.id,
+        returnUrl: returnUrl,
+        cancelUrl: cancelUrl,
+      })
+      .subscribe({
+        next: (response) => {
+          if (response.approvalUrl) {
+            // Redirect user to PayPal approval page
+            window.location.href = response.approvalUrl;
+          } else {
+            this.error = 'Failed to get PayPal approval URL. Please try again.';
+            this.processingPayment = false;
+          }
+        },
+        error: (error) => {
+          this.error =
+            'Failed to create PayPal order. Please try again.';
+          this.processingPayment = false;
+          console.error('Error creating PayPal order:', error);
+        },
+      });
   }
 }
 
