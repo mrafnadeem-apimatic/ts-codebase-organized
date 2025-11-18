@@ -15,6 +15,7 @@ A full-stack TypeScript application built with NestJS (backend) and Angular (fro
 
 - **Carousel Component**: Interactive carousel displaying items in the top 30% of the page
 - **Item Details**: Detailed view showing item information in the bottom 70% when an item is selected
+- **PayPal Checkout**: Server-driven PayPal order creation, capture, and retrieval flow triggered by the Buy Now button
 - **Responsive Design**: Mobile-friendly layout that adapts to different screen sizes
 - **Unit Tests**: Comprehensive test coverage for both backend and frontend
 
@@ -74,15 +75,35 @@ npm run test:frontend
 
 ### Backend (NestJS)
 - **Items Module**: Handles item-related API endpoints
-- **Items Service**: Business logic for item operations
-- **Items Controller**: REST API endpoints (`GET /items`, `GET /items/:id`)
-- **DTOs**: Data transfer objects for type safety
+- **Checkout Module**: Wraps PayPal Server SDK order APIs (create, capture, fetch)
+- **DTOs/Services**: Data transfer objects and providers for type safety and encapsulation
 
 ### Frontend (Angular)
 - **Carousel Component**: Displays items in a scrollable carousel
-- **Item Details Component**: Shows selected item details with image and Buy Now button
-- **Item Service**: Handles HTTP requests to the backend API
+- **Item Details Component**: Shows selected item details and coordinates PayPal checkout
+- **Services**: Separate data services for catalog data and checkout interactions
 - **Models**: TypeScript interfaces for type safety
+
+## PayPal Setup
+
+1. Create (or reuse) a PayPal REST app in the [PayPal Developer Dashboard](https://developer.paypal.com/).
+2. Copy your Sandbox (or Live) `client_id` and `client_secret`.
+3. Create a `backend/.env` file based on `backend/.env.example`:
+   ```
+   PAYPAL_CLIENT_ID=your-sandbox-client-id
+   PAYPAL_CLIENT_SECRET=your-sandbox-secret
+   PAYPAL_ENVIRONMENT=SANDBOX
+   PAYPAL_FRONTEND_BASE_URL=http://localhost:4200/
+   ```
+   Optional overrides:
+   - `PAYPAL_BRAND_NAME`
+   - `PAYPAL_RETURN_URL` / `PAYPAL_CANCEL_URL` (defaults point back to the Angular app with status query params)
+4. Restart the NestJS server so the environment variables are picked up.
+
+The Angular `Buy Now` button now:
+- Calls `POST /checkout/orders` to create the PayPal order.
+- Redirects the shopper to the PayPal approval link.
+- After PayPal redirects back, automatically captures the order (`POST /checkout/orders/:orderId/capture`) and loads the final order details (`GET /checkout/orders/:orderId`) for display.
 
 ## Code Quality
 

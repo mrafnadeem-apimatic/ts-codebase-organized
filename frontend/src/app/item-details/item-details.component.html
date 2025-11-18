@@ -1,4 +1,162 @@
 <div class="details-container">
+  <div
+    *ngIf="
+      checkoutMessage ||
+      checkoutError ||
+      pendingOrderDetails ||
+      lastOrderDetails
+    "
+    class="checkout-status-panel"
+  >
+    <div class="status-card success" *ngIf="checkoutMessage">
+      <span class="status-icon">✔</span>
+      <div>
+        <p class="status-title">Payment update</p>
+        <p class="status-text">{{ checkoutMessage }}</p>
+      </div>
+    </div>
+
+    <div class="status-card error" *ngIf="checkoutError">
+      <span class="status-icon">!</span>
+      <div>
+        <p class="status-title">Checkout issue</p>
+        <p class="status-text">{{ checkoutError }}</p>
+      </div>
+    </div>
+
+    <div class="order-summary" *ngIf="pendingOrderDetails as pendingOrder">
+      <div class="order-summary__header">
+        <div class="order-id">
+          Order <strong>{{ pendingOrder.id }}</strong>
+        </div>
+        <span class="order-status">{{ pendingOrder.status }}</span>
+      </div>
+      <div
+        class="order-summary__amount"
+        *ngIf="pendingOrder.purchaseUnits?.[0] as purchaseUnit"
+      >
+        {{ purchaseUnit.amount?.currencyCode }}
+        {{ purchaseUnit.amount?.value }}
+      </div>
+      <div class="order-summary__meta">
+        Update shipping while the order is in <strong>{{ pendingOrder.status }}</strong> status, then continue to PayPal.
+      </div>
+      <form
+        *ngIf="shippingUpdate as formModel"
+        class="shipping-form"
+        (ngSubmit)="submitShippingUpdate()"
+      >
+        <div class="form-grid">
+          <label>
+            Address line 1
+            <input
+              type="text"
+              [(ngModel)]="formModel.addressLine1"
+              name="addressLine1"
+              required
+            />
+          </label>
+          <label>
+            Address line 2
+            <input
+              type="text"
+              [(ngModel)]="formModel.addressLine2"
+              name="addressLine2"
+            />
+          </label>
+          <label>
+            City
+            <input
+              type="text"
+              [(ngModel)]="formModel.adminArea2"
+              name="adminArea2"
+              required
+            />
+          </label>
+          <label>
+            State / Region
+            <input
+              type="text"
+              [(ngModel)]="formModel.adminArea1"
+              name="adminArea1"
+              required
+            />
+          </label>
+          <label>
+            Postal code
+            <input
+              type="text"
+              [(ngModel)]="formModel.postalCode"
+              name="postalCode"
+              required
+            />
+          </label>
+          <label>
+            Country code
+            <input
+              type="text"
+              [(ngModel)]="formModel.countryCode"
+              name="countryCode"
+              maxlength="2"
+              required
+            />
+          </label>
+        </div>
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="submit-button"
+            [disabled]="updatingShipping"
+          >
+            {{ updatingShipping ? 'Saving…' : 'Save shipping' }}
+          </button>
+          <button
+            type="button"
+            class="submit-button secondary"
+            (click)="continueToPaypal()"
+            [disabled]="checkoutProcessing || !pendingApprovalLink"
+          >
+            {{ checkoutProcessing ? 'Redirecting…' : 'Continue to PayPal' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div
+      class="order-summary"
+      *ngIf="!pendingOrderDetails && lastOrderDetails as order"
+    >
+      <div class="order-summary__header">
+        <div class="order-id">
+          Order <strong>{{ order.id }}</strong>
+        </div>
+        <span class="order-status">{{ order.status }}</span>
+      </div>
+      <div
+        class="order-summary__amount"
+        *ngIf="order.purchaseUnits?.[0] as purchaseUnit"
+      >
+        {{ purchaseUnit.amount?.currencyCode }}
+        {{ purchaseUnit.amount?.value }}
+      </div>
+      <div
+        class="shipping-summary"
+        *ngIf="order.purchaseUnits?.[0]?.shipping?.address as address"
+      >
+        <p class="shipping-summary__label">Ships to</p>
+        <p class="shipping-summary__text">
+          {{ address.addressLine1 }}<br />
+          <span *ngIf="address.addressLine2">{{ address.addressLine2 }}<br /></span>
+          {{ address.adminArea2 }}, {{ address.adminArea1 }}
+          {{ address.postalCode }} {{ address.countryCode }}
+        </p>
+      </div>
+      <div class="order-summary__meta">
+        Select an item from the carousel to explore more products.
+      </div>
+    </div>
+  </div>
+
   <div *ngIf="loading" class="loading-state">
     <div class="spinner"></div>
     <p>Loading item details...</p>
@@ -26,8 +184,12 @@
         <span class="price-label">Price</span>
         <span class="item-price">${{ item.price.toFixed(2) }}</span>
       </div>
-      <button class="buy-now-button" (click)="buyNow()">
-        Buy Now
+      <button
+        class="buy-now-button"
+        (click)="buyNow()"
+        [disabled]="checkoutProcessing"
+      >
+        {{ checkoutProcessing ? 'Processing...' : 'Buy Now' }}
       </button>
     </div>
   </div>
