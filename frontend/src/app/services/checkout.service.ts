@@ -1,7 +1,10 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { PaypalOrder } from '../models/paypal-order.model';
+import {
+  PaypalOrder,
+  UpdateOrderShippingRequest,
+} from '../models/paypal-order.model';
 
 @Injectable({
   providedIn: 'root',
@@ -21,6 +24,16 @@ export class CheckoutService {
 
   getOrder(orderId: string): Observable<PaypalOrder> {
     return this.http.get<PaypalOrder>(`${this.baseUrl}/${orderId}`);
+  }
+
+  updateOrderShipping(
+    orderId: string,
+    payload: UpdateOrderShippingRequest,
+  ): Observable<PaypalOrder> {
+    return this.http.patch<PaypalOrder>(
+      `${this.baseUrl}/${orderId}/shipping`,
+      payload,
+    );
   }
 }
 

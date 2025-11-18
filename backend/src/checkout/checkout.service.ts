@@ -15,8 +15,11 @@ import {
   PaypalExperienceLandingPage,
   PaypalExperienceUserAction,
   PaypalWalletContextShippingPreference,
+  Patch,
+  PatchOp,
 } from '@paypal/paypal-server-sdk';
 import { ItemsService } from '../items/items.service';
+import { UpdateOrderShippingDto } from './dto/update-order-shipping.dto';
 
 @Injectable()
 export class CheckoutService {
@@ -47,6 +50,7 @@ export class CheckoutService {
               currencyCode: 'USD',
               value: item.price.toFixed(2),
             },
+            shipping: this.buildDefaultShipping(),
           },
         ],
         paymentSource: {
@@ -60,7 +64,8 @@ export class CheckoutService {
               userAction: PaypalExperienceUserAction.PayNow,
               returnUrl,
               cancelUrl,
-              shippingPreference: PaypalWalletContextShippingPreference.NoShipping,
+              shippingPreference:
+                PaypalWalletContextShippingPreference.SetProvidedAddress,
             },
           },
         },
@@ -163,6 +168,140 @@ export class CheckoutService {
     }
 
     throw error;
+  }
+
+  async updateOrderShipping(
+    orderId: string,
+    updateDto: UpdateOrderShippingDto,
+  ) {
+    if (!orderId) {
+      throw new BadRequestException('Order ID is required.');
+    }
+
+    if (!updateDto?.referenceId) {
+      throw new BadRequestException(
+        'A purchase unit referenceId is required to update shipping.',
+      );
+    }
+
+    let order;
+    try {
+      const orderResponse = await this.getOrdersController().getOrder({
+        id: orderId,
+      });
+      order = orderResponse.result;
+    } catch (error) {
+      this.handleApiError(error);
+    }
+
+    if (!order) {
+      throw new InternalServerErrorException(
+        'Unable to load order details before updating shipping.',
+      );
+    }
+
+    if (order.status?.toUpperCase() === 'COMPLETED') {
+      throw new BadRequestException(
+        'Shipping details cannot be updated after the order is completed.',
+      );
+    }
+
+    const purchaseUnit = order.purchaseUnits?.find(
+      (unit) => unit.referenceId === updateDto.referenceId,
+    );
+
+    if (!purchaseUnit) {
+      throw new BadRequestException(
+        `No purchase unit found for referenceId ${updateDto.referenceId}.`,
+      );
+    }
+
+    const addressValue = this.normalizeAddress({
+      addressLine1: updateDto.addressLine1,
+      addressLine2: updateDto.addressLine2,
+      adminArea1: updateDto.adminArea1,
+      adminArea2: updateDto.adminArea2,
+      postalCode: updateDto.postalCode,
+      countryCode: updateDto.countryCode,
+    });
+
+    const patchOperations: Patch[] = [];
+
+    if (purchaseUnit.shipping) {
+      patchOperations.push({
+        op: PatchOp.Replace,
+        path: `/purchase_units/@reference_id=='${updateDto.referenceId}'/shipping`,
+        value: {
+          ...purchaseUnit.shipping,
+          name:
+            purchaseUnit.shipping.name ?? this.buildDefaultShipping().name,
+          address: addressValue,
+        },
+      });
+    } else {
+      patchOperations.push({
+        op: PatchOp.Add,
+        path: `/purchase_units/@reference_id=='${updateDto.referenceId}'`,
+        value: {
+          ...purchaseUnit,
+          shipping: {
+            ...this.buildDefaultShipping(),
+            address: addressValue,
+          },
+        },
+      });
+    }
+
+    this.logger.debug(
+      `Updating PayPal shipping for order ${orderId}`,
+      JSON.stringify(patchOperations),
+    );
+
+    try {
+      await this.getOrdersController().patchOrder({
+        id: orderId,
+        body: patchOperations,
+      });
+      return this.getOrder(orderId);
+    } catch (error) {
+      this.handleApiError(error);
+    }
+  }
+
+  private buildDefaultShipping() {
+    return {
+      name: {
+        fullName:
+          process.env.PAYPAL_DEFAULT_SHIP_NAME ?? 'TS Storefront Customer',
+      },
+      address: this.normalizeAddress({
+        addressLine1:
+          process.env.PAYPAL_DEFAULT_SHIP_LINE1 ?? '123 Innovation Way',
+        addressLine2: process.env.PAYPAL_DEFAULT_SHIP_LINE2 ?? undefined,
+        adminArea2: process.env.PAYPAL_DEFAULT_SHIP_CITY ?? 'San Jose',
+        adminArea1: process.env.PAYPAL_DEFAULT_SHIP_STATE ?? 'CA',
+        postalCode: process.env.PAYPAL_DEFAULT_SHIP_POSTAL ?? '95131',
+        countryCode: process.env.PAYPAL_DEFAULT_SHIP_COUNTRY ?? 'US',
+      }),
+    };
+  }
+
+  private normalizeAddress(address: {
+    addressLine1: string;
+    addressLine2?: string;
+    adminArea1: string;
+    adminArea2: string;
+    postalCode: string;
+    countryCode: string;
+  }) {
+    return {
+      addressLine1: address.addressLine1.trim(),
+      addressLine2: address.addressLine2?.trim() || undefined,
+      adminArea1: address.adminArea1.trim(),
+      adminArea2: address.adminArea2.trim(),
+      postalCode: address.postalCode.trim(),
+      countryCode: address.countryCode.trim().toUpperCase(),
+    };
   }
 }
 
