@@ -4,11 +4,14 @@ import { ItemDetailsComponent } from './item-details.component';
 import { ItemService } from '../services/item.service';
 import { of, throwError } from 'rxjs';
 import { Item } from '../models/item.model';
+import { CheckoutService } from '../services/checkout.service';
+import { PaypalOrder } from '../models/paypal-order.model';
 
 describe('ItemDetailsComponent', () => {
   let component: ItemDetailsComponent;
   let fixture: ComponentFixture<ItemDetailsComponent>;
   let itemService: ItemService;
+  let checkoutService: jasmine.SpyObj<CheckoutService>;
 
   const mockItem: Item = {
     id: 1,
@@ -20,10 +23,31 @@ describe('ItemDetailsComponent', () => {
   };
 
   beforeEach(async () => {
+    checkoutService = jasmine.createSpyObj<CheckoutService>(
+      'CheckoutService',
+      ['createOrder', 'captureOrder', 'getOrder'],
+    );
+    checkoutService.createOrder.and.returnValue(
+      of({
+        id: 'ORDER-123',
+        status: 'CREATED',
+        links: [{ href: 'https://paypal.test/approve', rel: 'approve' }],
+      }),
+    );
+    const completedOrder: PaypalOrder = {
+      id: 'ORDER-123',
+      status: 'COMPLETED',
+    };
+    checkoutService.captureOrder.and.returnValue(of(completedOrder));
+    checkoutService.getOrder.and.returnValue(of(completedOrder));
+
     await TestBed.configureTestingModule({
       declarations: [ItemDetailsComponent],
       imports: [HttpClientTestingModule],
-      providers: [ItemService],
+      providers: [
+        ItemService,
+        { provide: CheckoutService, useValue: checkoutService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ItemDetailsComponent);
@@ -79,13 +103,14 @@ describe('ItemDetailsComponent', () => {
     expect(component.error).toBeNull();
   });
 
-  it('should call buyNow and show alert', () => {
+  it('should start checkout when buyNow is clicked', () => {
     component.item = mockItem;
-    spyOn(window, 'alert');
+    const assignSpy = spyOn(window.location, 'assign');
 
     component.buyNow();
 
-    expect(window.alert).toHaveBeenCalled();
+    expect(checkoutService.createOrder).toHaveBeenCalledWith(mockItem.id);
+    expect(assignSpy).toHaveBeenCalledWith('https://paypal.test/approve');
   });
 });
 

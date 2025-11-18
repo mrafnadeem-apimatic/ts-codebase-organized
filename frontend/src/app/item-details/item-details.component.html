@@ -26,8 +26,29 @@
         <span class="price-label">Price</span>
         <span class="item-price">${{ item.price.toFixed(2) }}</span>
       </div>
-      <button class="buy-now-button" (click)="buyNow()">
-        Buy Now
+      <div *ngIf="checkoutMessage" class="checkout-message">
+        {{ checkoutMessage }}
+      </div>
+      <div *ngIf="checkoutError" class="checkout-error">
+        {{ checkoutError }}
+      </div>
+      <div *ngIf="lastOrderDetails" class="order-summary">
+        <p>
+          Order <strong>{{ lastOrderDetails.id }}</strong> is
+          <strong>{{ lastOrderDetails.status }}</strong>.
+        </p>
+        <p *ngIf="lastOrderDetails.purchaseUnits?.[0] as purchaseUnit">
+          Amount:
+          {{ purchaseUnit.amount?.currencyCode }}
+          {{ purchaseUnit.amount?.value }}
+        </p>
+      </div>
+      <button
+        class="buy-now-button"
+        (click)="buyNow()"
+        [disabled]="checkoutProcessing"
+      >
+        {{ checkoutProcessing ? 'Processing...' : 'Buy Now' }}
       </button>
     </div>
   </div>

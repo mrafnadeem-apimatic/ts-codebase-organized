@@ -136,6 +136,27 @@
   color: #4caf50;
 }
 
+.checkout-message {
+  margin-bottom: 12px;
+  color: #1b5e20;
+  font-weight: 500;
+}
+
+.checkout-error {
+  margin-bottom: 12px;
+  color: #c62828;
+  font-weight: 500;
+}
+
+.order-summary {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background-color: #fafafa;
+  color: #424242;
+}
+
 .buy-now-button {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
@@ -162,6 +183,12 @@
 .buy-now-button:active {
   transform: translateY(0);
   box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+}
+
+.buy-now-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
 @media (max-width: 968px) {
