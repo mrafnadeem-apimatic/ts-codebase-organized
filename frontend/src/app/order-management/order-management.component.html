@@ -1,0 +1,151 @@
+<div class="order-management-container">
+  <h1>PayPal Order Management</h1>
+
+  <!-- Error and Success Messages -->
+  <div *ngIf="error" class="alert alert-error">
+    {{ error }}
+  </div>
+  <div *ngIf="success" class="alert alert-success">
+    {{ success }}
+  </div>
+
+  <!-- Step 1: Create Order -->
+  <div *ngIf="currentStep === 'create'" class="step-container">
+    <h2>Step 1: Create Order</h2>
+    
+    <div class="items-section">
+      <h3>Available Items</h3>
+      <div class="items-grid">
+        <div *ngFor="let item of items" class="item-card" (click)="addItemToOrder(item)">
+          <img [src]="item.imageUrl" [alt]="item.name" />
+          <h4>{{ item.name }}</h4>
+          <p class="price">${{ item.price.toFixed(2) }}</p>
+          <button class="btn-add">Add to Order</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="selected-items-section" *ngIf="selectedItems.length > 0">
+      <h3>Selected Items</h3>
+      <div class="selected-items-list">
+        <div *ngFor="let selectedItem of selectedItems; let i = index" class="selected-item">
+          <div class="item-info">
+            <strong>{{ selectedItem.item.name }}</strong>
+            <span class="item-price">${{ selectedItem.item.price.toFixed(2) }} each</span>
+          </div>
+          <div class="quantity-controls">
+            <button (click)="updateQuantity(i, selectedItem.quantity - 1)">-</button>
+            <span class="quantity">{{ selectedItem.quantity }}</span>
+            <button (click)="updateQuantity(i, selectedItem.quantity + 1)">+</button>
+            <button class="btn-remove" (click)="removeItemFromOrder(i)">Remove</button>
+          </div>
+        </div>
+      </div>
+      <div class="total-section">
+        <strong>Total: ${{ getTotalAmount().toFixed(2) }}</strong>
+      </div>
+      <button class="btn-primary" (click)="createOrder()" [disabled]="loading">
+        {{ loading ? 'Creating Order...' : 'Create Order' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 2: Update Order -->
+  <div *ngIf="currentStep === 'update' && currentOrder" class="step-container">
+    <h2>Step 2: Update Order</h2>
+    <div class="order-info">
+      <p><strong>Order ID:</strong> {{ currentOrder.id }}</p>
+      <p><strong>Status:</strong> {{ currentOrder.status }}</p>
+      <p><strong>Intent:</strong> {{ currentOrder.intent }}</p>
+    </div>
+
+    <div class="shipping-form">
+      <h3>Shipping Address</h3>
+      <div class="form-group">
+        <label>Address Line 1 *</label>
+        <input
+          type="text"
+          [(ngModel)]="shippingAddress.addressLine1"
+          placeholder="123 Main Street"
+        />
+      </div>
+      <div class="form-group">
+        <label>Address Line 2</label>
+        <input
+          type="text"
+          [(ngModel)]="shippingAddress.addressLine2"
+          placeholder="Apt 4B"
+        />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>City *</label>
+          <input
+            type="text"
+            [(ngModel)]="shippingAddress.adminArea2"
+            placeholder="New York"
+          />
+        </div>
+        <div class="form-group">
+          <label>State *</label>
+          <input
+            type="text"
+            [(ngModel)]="shippingAddress.adminArea1"
+            placeholder="NY"
+            maxlength="2"
+          />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Postal Code *</label>
+          <input
+            type="text"
+            [(ngModel)]="shippingAddress.postalCode"
+            placeholder="10001"
+          />
+        </div>
+        <div class="form-group">
+          <label>Country Code *</label>
+          <input
+            type="text"
+            [(ngModel)]="shippingAddress.countryCode"
+            placeholder="US"
+            maxlength="2"
+          />
+        </div>
+      </div>
+      <button class="btn-primary" (click)="updateOrder()" [disabled]="loading">
+        {{ loading ? 'Updating Order...' : 'Update Order' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 3: Authorize Order -->
+  <div *ngIf="currentStep === 'authorize' && currentOrder" class="step-container">
+    <h2>Step 3: Authorize Order</h2>
+    <div class="order-info">
+      <p><strong>Order ID:</strong> {{ currentOrder.id }}</p>
+      <p><strong>Status:</strong> {{ currentOrder.status }}</p>
+      <p><strong>Intent:</strong> {{ currentOrder.intent }}</p>
+    </div>
+
+    <div class="authorize-section">
+      <p>Click the button below to authorize payment for this order.</p>
+      <button class="btn-primary btn-authorize" (click)="authorizeOrder()" [disabled]="loading">
+        {{ loading ? 'Authorizing...' : 'Authorize Order' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Order Complete -->
+  <div *ngIf="currentOrder && currentOrder.status === 'APPROVED'" class="step-container">
+    <h2>Order Authorized Successfully!</h2>
+    <div class="order-info">
+      <p><strong>Order ID:</strong> {{ currentOrder.id }}</p>
+      <p><strong>Status:</strong> {{ currentOrder.status }}</p>
+    </div>
+    <button class="btn-secondary" (click)="resetOrder()">Create New Order</button>
+  </div>
+</div>
+
